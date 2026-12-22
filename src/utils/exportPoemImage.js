@@ -15,9 +15,9 @@ export const FORMATS = {
     headerTop: 68,
     contHeaderTop: 98,
     footerBottom: 110,
-    singleBottomReserve: 210,
+    singleBottomReserve: 235,
     multiSlideBottomReserve: 145,
-    lastSlideBottomReserve: 245,
+    lastSlideBottomReserve: 260,
     fileSuffix: "-post",
   },
   story: {
@@ -34,9 +34,9 @@ export const FORMATS = {
     contHeaderTop: 175,
     // Bottom safe area: clears reply input and heart/share icons
     footerBottom: 210,
-    singleBottomReserve: 310,
+    singleBottomReserve: 335,
     multiSlideBottomReserve: 250,
-    lastSlideBottomReserve: 350,
+    lastSlideBottomReserve: 360,
     fileSuffix: "-story",
   },
 };
@@ -390,6 +390,28 @@ export function buildSlidePlan(poem, formatKey = "post", ctx = null) {
             }
           }
           break;
+        }
+      }
+
+      // If this middle slide consumed all remaining stanzas, their height exceeded
+      // lastSlideCapacity (otherwise the branch above would have placed them on the final slide).
+      // Move the trailing stanza (or tail lines of an oversized single stanza) to the next slide
+      // so the final slide always reserves space for the attribution and footer seal.
+      if (remainingStanzas.length === 0 && curHeight > lastSlideCapacity) {
+        if (slideStanzas.length > 1) {
+          remainingStanzas.unshift(slideStanzas.pop());
+          curHeight = calculateStanzasHeight(slideStanzas, typo.lineHeight, typo.stanzaGap);
+        } else if (slideStanzas.length === 1 && slideStanzas[0].lines.length > 1) {
+          const single = slideStanzas[0];
+          const maxLines = Math.max(
+            1,
+            Math.min(single.lines.length - 1, Math.floor(lastSlideCapacity / typo.lineHeight))
+          );
+          const firstPart = single.lines.slice(0, maxLines);
+          const rest = single.lines.slice(maxLines);
+          slideStanzas[0] = { lines: firstPart, height: firstPart.length * typo.lineHeight };
+          curHeight = slideStanzas[0].height;
+          remainingStanzas.push({ lines: rest, height: rest.length * typo.lineHeight });
         }
       }
 
